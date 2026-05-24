@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Processing FaaS</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-logo">
+        <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#2563EB"/>
+          <path d="M10 28L18 16l5 7 4-5 8 10H10z" fill="white" opacity="0.9"/>
+          <circle cx="27" cy="14" r="3" fill="white" opacity="0.9"/>
+        </svg>
+        <div>
+          <h1 class="header-title">Image Processing FaaS</h1>
+          <p class="header-subtitle">Serverless Image Processing using Docker</p>
+        </div>
+      </div>
+      <a href="/docs" target="_blank" rel="noopener" class="api-docs-link">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg>
+        API Docs
+      </a>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- ── Alert Banner ──────────────────────────────────────────────────── -->
+    <div id="alert-banner" class="alert hidden" role="alert" aria-live="polite"></div>
+
+    <!-- ── Function Selector ─────────────────────────────────────────────── -->
+    <section class="section" aria-labelledby="function-heading">
+      <h2 id="function-heading" class="section-title">Choose a Function</h2>
+      <div class="function-cards">
+
+        <button
+          class="function-card active"
+          id="card-convert"
+          aria-pressed="true"
+          data-function="convert"
+          onclick="selectFunction('convert')"
+        >
+          <div class="card-icon card-icon--blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/>
+              <path d="M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">PNG → JPG Converter</h3>
+            <p class="card-desc">Convert PNG images into JPG format with maximum quality preservation.</p>
+          </div>
+          <span class="card-badge">Selected</span>
+        </button>
+
+        <button
+          class="function-card"
+          id="card-resize"
+          aria-pressed="false"
+          data-function="resize"
+          onclick="selectFunction('resize')"
+        >
+          <div class="card-icon card-icon--purple" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">Resize Image</h3>
+            <p class="card-desc">Resize images to custom dimensions. Supports PNG and JPG formats.</p>
+          </div>
+          <span class="card-badge">Select Function</span>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- ── Upload Section ────────────────────────────────────────────────── -->
+    <section class="section" aria-labelledby="upload-heading">
+      <h2 id="upload-heading" class="section-title">Upload Image</h2>
+      <div class="upload-card">
+
+        <!-- Drop zone -->
+        <div
+          id="drop-zone"
+          class="drop-zone"
+          role="button"
+          tabindex="0"
+          aria-label="Drag and drop image or click to choose file"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleDrop(event)"
+          onclick="document.getElementById('file-input').click()"
+          onkeydown="if(event.key==='Enter'||event.key===' ')document.getElementById('file-input').click()"
+        >
+          <input
+            type="file"
+            id="file-input"
+            accept=".png,.jpg,.jpeg"
+            class="visually-hidden"
+            onchange="handleFileSelect(event)"
+            aria-label="Choose image file"
+          />
+          <div id="drop-zone-content" class="drop-zone-content">
+            <div class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+              </svg>
+            </div>
+            <p class="drop-primary">Drag &amp; Drop Image or <span class="drop-link">Choose File</span></p>
+            <p class="drop-secondary">Supported formats: <strong>PNG</strong> &nbsp;·&nbsp; <strong>JPG</strong> &nbsp;·&nbsp; <strong>JPEG</strong> &nbsp;·&nbsp; Max 10 MB</p>
+          </div>
+          <!-- Preview (hidden until file chosen) -->
+          <div id="file-preview" class="file-preview hidden">
+            <img id="preview-img" src="" alt="Preview of selected image" />
+            <div class="file-info">
+              <span id="file-name" class="file-name"></span>
+              <span id="file-size" class="file-size"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resize inputs (shown only for resize function) -->
+        <div id="resize-inputs" class="resize-inputs hidden" aria-hidden="true">
+          <div class="resize-fields">
+            <div class="form-group">
+              <label for="input-width" class="form-label">Width (px)</label>
+              <input
+                type="number"
+                id="input-width"
+                class="form-input"
+                placeholder="e.g. 800"
+                min="1"
+                max="10000"
+                aria-describedby="width-hint"
+              />
+              <span id="width-hint" class="form-hint">1 – 10 000 px</span>
+            </div>
+            <div class="resize-x" aria-hidden="true">×</div>
+            <div class="form-group">
+              <label for="input-height" class="form-label">Height (px)</label>
+              <input
+                type="number"
+                id="input-height"
+                class="form-input"
+                placeholder="e.g. 600"
+                min="1"
+                max="10000"
+                aria-describedby="height-hint"
+              />
+              <span id="height-hint" class="form-hint">1 – 10 000 px</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Execute button -->
+        <button
+          id="run-btn"
+          class="run-btn"
+          onclick="runFunction()"
+          disabled
+          aria-disabled="true"
+        >
+          <span id="run-btn-text">Run Function</span>
+          <span id="run-btn-spinner" class="spinner hidden" aria-hidden="true"></span>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- ── Result Section ────────────────────────────────────────────────── -->
+    <section id="result-section" class="section hidden" aria-labelledby="result-heading" aria-live="polite">
+      <h2 id="result-heading" class="section-title">Result</h2>
+      <div class="result-card">
+        <div class="result-success-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+          </svg>
+        </div>
+        <h3 class="result-title">Processing Successful</h3>
+        <div class="result-preview-wrap">
+          <img id="result-img" src="" alt="Processed image result" class="result-img" />
+        </div>
+        <a id="download-btn" href="#" download class="download-btn">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+          </svg>
+          Download Image
+        </a>
+      </div>
+    </section>
+
+    <!-- ── Download History ──────────────────────────────────────────────── -->
+    <section class="section" aria-labelledby="history-heading">
+      <div class="history-header">
+        <h2 id="history-heading" class="section-title" style="margin-bottom:0">Download History</h2>
+        <button class="refresh-btn" onclick="loadHistory()" aria-label="Refresh download history">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+      <div id="history-list" class="history-list">
+        <p class="history-empty">No processed files yet.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <p>Image Processing FaaS &mdash; Serverless architecture powered by Docker containers</p>
+  </footer>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
